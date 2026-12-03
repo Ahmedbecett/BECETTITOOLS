@@ -39,11 +39,8 @@ Native Android & Amazon Fire OS Utility App (Kotlin + Jetpack Compose + Material
 - **Advertising Integration**: Google Mobile Ads with UMP consent flow; Settings exposes UMP privacy choices only when required. See `docs/ADS_INTEGRATION.md` and `docs/PRIVACY_POLICY.md`; integration alone is not a legal-compliance claim.
 - **Store Assets**: 512×512 & 114×114 PNG icons in `docs/amazon/`.
 
-## Build
-```bash
-./gradlew assembleRelease
-```
-Output: `app/build/outputs/apk/release/app-release.apk` → the CI workflow stages a v1.1.0 APK artifact only; it does not create a GitHub release or submit to Amazon. Build and device verification remain required.
+## Release build and APK verification
+See [Android release signing](docs/ANDROID_RELEASE_SIGNING.md) for the production keystore setup, local and CI build instructions, and the Softonic resubmission checksum.
 
 ## Docs
 - `docs/AMAZON_APPSTORE_COMPLIANCE.md`

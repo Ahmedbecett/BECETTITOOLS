@@ -12,7 +12,11 @@ captures/
 *.aab
 keystore.properties
 *.jks
-# Allow native built Release APK and release keystore for distribution
+# Preserve historical release APK naming conventions.
 !BECETTI-TOOLS*.apk
 !BECETTI-TOOLS*.apk.sha256
-!keystore/becetti-release.jks
+
+# Verified downloads are delivered separately from source.
+/delivery/
+*.keystore
+*.p12

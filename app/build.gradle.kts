@@ -5,6 +5,23 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val releaseSigning = listOf("KEYSTORE_PATH", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+    .associateWith { providers.environmentVariable(it).orNull }
+val releaseKeystore = releaseSigning.getValue("KEYSTORE_PATH")
+    ?.takeIf { it.isNotBlank() }?.let { rootProject.file(it) }
+
+val checkProductionSigning = tasks.register("checkProductionSigning") {
+    doLast {
+        val missing = releaseSigning.filterValues { it.isNullOrBlank() }.keys
+        check(missing.isEmpty()) { "Missing release signing environment variables: ${missing.joinToString()}" }
+        check(releaseKeystore?.isFile == true) { "Production keystore is missing or is not a file." }
+    }
+}
+
+// Credentials are required only for release; debug builds never use them.
+tasks.matching { it.name == "preReleaseBuild" || it.name == "validateSigningRelease" }
+    .configureEach { dependsOn(checkProductionSigning) }
+
 android {
     namespace = "com.becetti.tools"
     // Google Mobile Ads SDK 25.5.0 requires compileSdk 35; targetSdk remains unchanged.
@@ -27,24 +44,21 @@ android {
 
     signingConfigs {
         create("release") {
-            val ksFile = rootProject.file(System.getenv("KEYSTORE_PATH") ?: "keystore/becetti-release.jks")
-            if (ksFile.exists()) {
-                storeFile = ksFile
-                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "BecettiTools2026!"
-                keyAlias = System.getenv("KEY_ALIAS") ?: "becetti"
-                keyPassword = System.getenv("KEY_PASSWORD") ?: "BecettiTools2026!"
-            } else {
-                val debugKs = signingConfigs.getByName("debug")
-                storeFile = debugKs.storeFile
-                storePassword = debugKs.storePassword
-                keyAlias = debugKs.keyAlias
-                keyPassword = debugKs.keyPassword
-            }
+            // Set a non-null path so AGP cannot silently produce an unsigned Release APK.
+            storeFile = releaseKeystore ?: layout.buildDirectory.file("missing-release-keystore.p12").get().asFile
+            storeType = "PKCS12"
+            storePassword = releaseSigning.getValue("KEYSTORE_PASSWORD").orEmpty()
+            keyAlias = releaseSigning.getValue("KEY_ALIAS").orEmpty()
+            keyPassword = releaseSigning.getValue("KEY_PASSWORD").orEmpty()
             enableV1Signing = true
             enableV2Signing = true
             enableV3Signing = true
+            enableV4Signing = false
         }
     }
+
+    // Exclude optional AGP dependency metadata from the APK signing block at build time.
+    dependenciesInfo { includeInApk = false }
 
     buildTypes {
         release {
